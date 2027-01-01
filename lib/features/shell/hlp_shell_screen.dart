@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/location/location_service.dart';
 import '../../core/theme/hlp_theme.dart';
 import '../auth/public_auth_screen.dart';
 import '../auth/public_auth_service.dart';
+import '../directory/emergency_screen.dart';
 import '../directory/home_screen.dart';
 import '../directory/list_service_screen.dart';
 import '../directory/nearby_screen.dart';
@@ -21,6 +23,16 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
   DetectedLocation? _userLocation;
   bool _detectingLocation = false;
   Map<String, dynamic>? _currentUser;
+
+  static const _quickCities = <String, List<double>>{
+    'All Locations': [17.3850, 78.4867],
+    'Hyderabad': [17.3850, 78.4867],
+    'Bengaluru': [12.9716, 77.5946],
+    'Chennai': [13.0827, 80.2707],
+    'Mumbai': [19.0760, 72.8777],
+    'Delhi': [28.6139, 77.2090],
+    'Pune': [18.5204, 73.8567],
+  };
 
   @override
   void initState() {
@@ -61,18 +73,266 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
     }
   }
 
+  void _showLocationSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Select Location',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Navigator.of(ctx).pop();
+                    _detectLocation();
+                  },
+                  icon: const Icon(Icons.my_location, size: 18),
+                  label: const Text('Detect My GPS Location'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _quickCities.entries.map((e) {
+                  final isAll = e.key == 'All Locations';
+                  return ActionChip(
+                    label: Text(e.key),
+                    onPressed: () {
+                      setState(() {
+                        _userLocation = isAll
+                            ? null
+                            : DetectedLocation(
+                                latitude: e.value[0],
+                                longitude: e.value[1],
+                                city: e.key,
+                                displayLabel: e.key,
+                              );
+                      });
+                      Navigator.of(ctx).pop();
+                    },
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openAuth() async {
     final user = await Navigator.of(context).push<Map<String, dynamic>>(
       MaterialPageRoute(builder: (_) => const PublicAuthScreen()),
     );
-    if (mounted && user != null) {
+    if (user != null && mounted) {
       setState(() => _currentUser = user);
     }
   }
 
   Future<void> _logout() async {
     await PublicAuthService().logout();
-    if (mounted) setState(() => _currentUser = null);
+    if (!mounted) return;
+    setState(() => _currentUser = null);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Signed out of HolistoPulse')),
+    );
+  }
+
+  Widget _buildDrawer(String? userName) {
+    final locSubtitle = _userLocation != null
+        ? '${_userLocation!.displayLabel} · Detect GPS'
+        : 'All Locations · Detect GPS';
+
+    return Drawer(
+      child: Column(
+        children: [
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(
+              16,
+              MediaQuery.of(context).padding.top + 16,
+              12,
+              16,
+            ),
+            color: const Color(0xFF00426B),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Image.asset(
+                    'assets/images/holistopulse_logo.jpg',
+                    width: 44,
+                    height: 44,
+                    fit: BoxFit.cover,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'HolistoPulse',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Healthcare & Home Services',
+                        style: TextStyle(color: Color(0xFFBAE6FD), fontSize: 11.5),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.person_outline, color: HlpColors.primary),
+                  title: Text(
+                    userName ?? 'Sign in',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: Text(
+                    userName != null ? 'Signed in · Tap to sign out' : 'Save clinics & manage listings',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    if (userName != null) {
+                      _logout();
+                    } else {
+                      _openAuth();
+                    }
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.my_location, color: HlpColors.primary),
+                  title: const Text('Select Location', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    locSubtitle,
+                    style: const TextStyle(fontSize: 12, color: HlpColors.primary),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    _showLocationSheet();
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.grid_view_outlined, color: HlpColors.primary),
+                  title: const Text('Provider Dashboard', style: TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    setState(() => _selectedIndex = 2);
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.emergency, color: Color(0xFFDC2626)),
+                  title: const Text('24x7 Emergency (108)', style: TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const EmergencyScreen()),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.notifications_none, color: HlpColors.onSurfaceVariant),
+                  title: const Text('Notifications', style: TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('No new notifications right now.')),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.share_outlined, color: HlpColors.onSurfaceVariant),
+                  title: const Text('Share & rate', style: TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Clipboard.setData(const ClipboardData(text: 'https://dev.pulsesquare.tech'));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('HolistoPulse link copied to share!')),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.help_outline, color: HlpColors.onSurfaceVariant),
+                  title: const Text('Help & Support', style: TextStyle(fontWeight: FontWeight.w600)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    showDialog<void>(
+                      context: context,
+                      builder: (dCtx) => AlertDialog(
+                        title: const Text('Help & Support'),
+                        content: const Text(
+                          'For assistance with bookings, clinics, or provider listings, write to no-reply@holistopulse.com or visit dev.pulsesquare.tech.',
+                        ),
+                        actions: [
+                          TextButton(
+                            onPressed: () => Navigator.of(dCtx).pop(),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          const Padding(
+            padding: EdgeInsets.all(14),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'HolistoPulse APK v1.0.0\ndev.pulsesquare.tech',
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontFamily: 'monospace',
+                  color: HlpColors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -100,9 +360,14 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
         ? (_currentUser!['fullName'] ?? _currentUser!['mobileNumber'] ?? 'Account').toString()
         : null;
 
+    final locChipLabel = _userLocation != null
+        ? (_userLocation!.city.isNotEmpty ? _userLocation!.city : _userLocation!.displayLabel)
+        : 'Detect';
+
     return Scaffold(
+      drawer: _buildDrawer(userName),
       appBar: AppBar(
-        titleSpacing: 12,
+        titleSpacing: 4,
         title: Row(
           children: [
             ClipRRect(
@@ -115,59 +380,35 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
               ),
             ),
             const SizedBox(width: 8),
-            const Text(
-              'HolistoPulse',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            const Flexible(
+              child: Text(
+                'HolistoPulse',
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),
         actions: [
-          ActionChip(
-            avatar: _detectingLocation
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.my_location, size: 15, color: HlpColors.primary),
-            label: Text(
-              _userLocation?.city.isNotEmpty == true
-                  ? _userLocation!.city
-                  : (_userLocation?.displayLabel ?? 'Detect'),
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11),
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: ActionChip(
+              avatar: _detectingLocation
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.my_location, size: 15, color: HlpColors.primary),
+              label: Text(
+                locChipLabel,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11),
+              ),
+              backgroundColor: HlpColors.surfaceLow,
+              onPressed: _detectLocation,
             ),
-            backgroundColor: HlpColors.surfaceLow,
-            onPressed: _detectLocation,
           ),
-          const SizedBox(width: 6),
-          if (userName == null)
-            Padding(
-              padding: const EdgeInsets.only(right: 10),
-              child: ActionChip(
-                avatar: const Icon(Icons.person_outline, size: 15, color: HlpColors.primary),
-                label: const Text('Sign In', style: TextStyle(fontSize: 11)),
-                backgroundColor: HlpColors.secondaryContainer,
-                onPressed: _openAuth,
-              ),
-            )
-          else
-            PopupMenuButton<String>(
-              onSelected: (v) {
-                if (v == 'logout') _logout();
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'logout', child: Text('Sign Out')),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Chip(
-                  avatar: const Icon(Icons.person, size: 15, color: HlpColors.primary),
-                  label: Text(userName, style: const TextStyle(fontSize: 11)),
-                  backgroundColor: HlpColors.secondaryContainer,
-                ),
-              ),
-            ),
         ],
       ),
       body: pages[_selectedIndex],
