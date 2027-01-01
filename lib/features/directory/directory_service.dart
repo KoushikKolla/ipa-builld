@@ -90,14 +90,19 @@ class DirectoryService {
 
   static String displayName(Map<String, dynamic> item) {
     if ((item['doctorCode'] ?? '').toString().isNotEmpty) {
-      return (item['fullName'] ?? item['name'] ?? item['hospitalName'] ?? 'Doctor').toString();
+      return (item['fullName'] ?? item['name'] ?? item['hospitalName'] ?? item['doctorCode'] ?? '').toString().trim();
     }
     return (item['officialHospitalName'] ??
-            item['name'] ??
+            item['hospitalName'] ??
             item['providerName'] ??
+            item['shopName'] ??
+            item['agencyName'] ??
+            item['name'] ??
             item['fullName'] ??
-            'Healthcare Center')
-        .toString();
+            item['hospitalCode'] ??
+            '')
+        .toString()
+        .trim();
   }
 
   static String displayPhone(Map<String, dynamic> item) {

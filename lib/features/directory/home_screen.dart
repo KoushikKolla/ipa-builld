@@ -388,67 +388,138 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             )
           else
-            ..._liveListings.take(6).map((item) {
-              final name = (item['name'] ?? 'Healthcare Center').toString();
-              final area = (item['area'] ?? '').toString();
-              final city = (item['city'] ?? '').toString();
-              final loc = [area, city].where((s) => s.isNotEmpty).join(', ');
+            ..._liveListings.where((item) => DirectoryService.displayName(item).isNotEmpty).take(6).map((item) {
+              final name = DirectoryService.displayName(item);
+              final loc = DirectoryService.displayAddress(item);
+              final phone = DirectoryService.displayPhone(item);
+              final spec = (item['hospitalType'] ?? item['category'] ?? item['serviceType'] ?? '').toString().trim();
+              final timings = (item['opdTimings'] ?? (item['isEmergencyAvailable'] == true ? '24x7 Open' : '')).toString().trim();
+              final dist = DirectoryService.distanceKm(
+                item,
+                widget.userLocation?.latitude,
+                widget.userLocation?.longitude,
+              );
+              final isVerified = item['verified'] == true;
+              final subLine = [spec, loc].where((s) => s.isNotEmpty).join(' · ');
+              final metaLine = [
+                if (dist != null) '${dist.toStringAsFixed(1)} km',
+                if (timings.isNotEmpty) timings,
+              ].join(' · ');
+
               return Padding(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                name,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w700,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => ServiceDetailScreen(
+                          item: item,
+                          userLocation: widget.userLocation,
+                        ),
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                              decoration: BoxDecoration(
-                                color: HlpColors.secondaryContainer,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                item['verified'] == true ? 'Verified' : 'Listed',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: HlpColors.onSecondaryContainer,
+                              const SizedBox(width: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: isVerified ? HlpColors.secondaryContainer : const Color(0xFFF1F5F9),
+                                  borderRadius: BorderRadius.circular(999),
                                 ),
+                                child: Text(
+                                  isVerified ? 'Open Now' : 'Listed',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                    color: isVerified ? HlpColors.onSecondaryContainer : HlpColors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (subLine.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Text(
+                              subLine,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: HlpColors.onSurfaceVariant,
                               ),
                             ),
                           ],
-                        ),
-                        if (loc.isNotEmpty) ...[
-                          const SizedBox(height: 4),
-                          Text(
-                            loc,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: HlpColors.onSurfaceVariant,
+                          if (metaLine.isNotEmpty || isVerified) ...[
+                            const SizedBox(height: 6),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    metaLine,
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: HlpColors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                Text(
+                                  isVerified ? 'Verified' : 'Pending Review',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w600,
+                                    color: HlpColors.primary,
+                                  ),
+                                ),
+                              ],
                             ),
+                          ],
+                          const SizedBox(height: 12),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: ElevatedButton.icon(
+                                  onPressed: phone.isNotEmpty
+                                      ? () => DirectoryService.launchCall(phone)
+                                      : () => Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => ServiceDetailScreen(
+                                                item: item,
+                                                userLocation: widget.userLocation,
+                                              ),
+                                            ),
+                                          ),
+                                  icon: Icon(phone.isNotEmpty ? Icons.call_outlined : Icons.person_outline, size: 17),
+                                  label: Text(phone.isNotEmpty ? 'Call' : 'Profile'),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () => DirectoryService.launchDirections(item),
+                                  icon: const Icon(Icons.directions_outlined, size: 17),
+                                  label: const Text('Directions'),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                        const SizedBox(height: 10),
-                        ElevatedButton(
-                          onPressed: () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ServiceDetailScreen(item: item),
-                            ),
-                          ),
-                          child: const Text('View & Book'),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
                 ),
