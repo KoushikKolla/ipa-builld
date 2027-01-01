@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/location/location_service.dart';
 import '../../core/theme/hlp_theme.dart';
+import 'directory_service.dart';
 import 'service_detail_screen.dart';
 
 class NearbyMapView extends StatefulWidget {
@@ -125,31 +126,42 @@ class _NearbyMapViewState extends State<NearbyMapView> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      (_selectedItem!['name'] ?? 'Healthcare Center').toString(),
+                      DirectoryService.displayName(_selectedItem!),
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      (_selectedItem!['address'] ??
-                              _selectedItem!['area'] ??
-                              _selectedItem!['city'] ??
-                              '')
-                          .toString(),
+                      DirectoryService.displayAddress(_selectedItem!),
                       style: const TextStyle(
                         fontSize: 12,
                         color: HlpColors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 10),
-                    ElevatedButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => ServiceDetailScreen(item: _selectedItem!),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ElevatedButton(
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => ServiceDetailScreen(
+                                    item: _selectedItem!,
+                                    userLocation: widget.userLocation,
+                                  ),
+                                ),
+                              );
+                            },
+                            child: const Text('View Profile'),
                           ),
-                        );
-                      },
-                      child: const Text('View & Book'),
+                        ),
+                        const SizedBox(width: 8),
+                        OutlinedButton.icon(
+                          onPressed: () => DirectoryService.launchDirections(_selectedItem!),
+                          icon: const Icon(Icons.directions_outlined, size: 17),
+                          label: const Text('Directions'),
+                        ),
+                      ],
                     ),
                   ],
                 ),

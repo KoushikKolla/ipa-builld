@@ -170,7 +170,7 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(22),
                   child: Image.asset(
-                    'assets/images/holistopulse_logo.jpg',
+                    'assets/images/holistopulse_logo.png',
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
@@ -373,7 +373,7 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(15),
               child: Image.asset(
-                'assets/images/holistopulse_logo.jpg',
+                'assets/images/holistopulse_logo.png',
                 width: 30,
                 height: 30,
                 fit: BoxFit.cover,

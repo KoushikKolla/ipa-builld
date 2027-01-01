@@ -69,18 +69,38 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
                         separatorBuilder: (context, index) => const SizedBox(height: 10),
                         itemBuilder: (context, index) {
                           final item = _items[index];
-                          final name = (item['name'] ?? 'Emergency Service').toString();
-                          final area = (item['area'] ?? item['city'] ?? '').toString();
-                          final phone = (item['phone'] ?? item['contactNumber'] ?? '').toString();
+                          final name = DirectoryService.displayName(item);
+                          final area = DirectoryService.displayAddress(item);
+                          final phone = DirectoryService.displayPhone(item);
                           return Card(
                             child: ListTile(
                               leading: CircleAvatar(
-                                backgroundColor: HlpColors.secondaryContainer,
-                                child: const Icon(Icons.emergency_outlined, color: HlpColors.primary),
+                                backgroundColor: const Color(0xFFFEE2E2),
+                                child: const Icon(Icons.emergency_outlined, color: Color(0xFFDC2626)),
                               ),
-                              title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                              subtitle: Text('$area${phone.isNotEmpty ? ' • $phone' : ''}'),
-                              trailing: const Icon(Icons.chevron_right),
+                              title: Text(
+                                name.isNotEmpty ? name : '24x7 Hospital',
+                                style: const TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: Text(
+                                [area, phone].where((s) => s.isNotEmpty).join(' • '),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (phone.isNotEmpty)
+                                    IconButton(
+                                      tooltip: 'Call',
+                                      icon: const Icon(Icons.call_outlined, color: HlpColors.primary),
+                                      onPressed: () => DirectoryService.launchCall(phone),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Directions',
+                                    icon: const Icon(Icons.directions_outlined, color: HlpColors.primary),
+                                    onPressed: () => DirectoryService.launchDirections(item),
+                                  ),
+                                ],
+                              ),
                               onTap: () => Navigator.of(context).push(
                                 MaterialPageRoute(builder: (_) => ServiceDetailScreen(item: item)),
                               ),
