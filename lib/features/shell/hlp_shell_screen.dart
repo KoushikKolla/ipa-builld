@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/location/location_service.dart';
 import '../../core/theme/hlp_theme.dart';
@@ -363,6 +364,20 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
                     Navigator.of(context).pop();
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(content: Text('No new notifications right now.')),
+                    );
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.system_update_outlined, color: HlpColors.primary),
+                  title: const Text('Download Latest APK', style: TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: const Text('Get newest build directly on phone', style: TextStyle(fontSize: 11.5)),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    launchUrl(
+                      Uri.parse('https://dev.pulsesquare.tech/downloads/HolistoPulse.apk'),
+                      mode: LaunchMode.externalApplication,
                     );
                   },
                 ),

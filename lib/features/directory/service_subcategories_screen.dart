@@ -198,6 +198,8 @@ class _ServiceSubcategoriesScreenState extends State<ServiceSubcategoriesScreen>
 
   Widget _buildGrid() {
     final subs = _taxonomy[widget.categoryKey] ?? const [];
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final cols = screenWidth >= 600 ? 4 : (screenWidth < 340 ? 2 : 3);
     final textScale = MediaQuery.textScalerOf(context).scale(1.0);
     final boxHeight = textScale > 1.0 ? 96.0 * textScale : 96.0;
 
@@ -214,7 +216,7 @@ class _ServiceSubcategoriesScreenState extends State<ServiceSubcategoriesScreen>
           physics: const NeverScrollableScrollPhysics(),
           itemCount: subs.length,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
+            crossAxisCount: cols,
             mainAxisSpacing: 8,
             crossAxisSpacing: 8,
             mainAxisExtent: boxHeight,
