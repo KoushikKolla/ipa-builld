@@ -20,6 +20,22 @@ class PublicAuthService {
     return _persistSession(res);
   }
 
+  Future<Map<String, dynamic>> resetPassword({
+    required String mobileNumber,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    final res = await _api.post(
+      '/public-users/reset-password',
+      data: {
+        'mobileNumber': mobileNumber.trim(),
+        'newPassword': newPassword,
+        'confirmPassword': confirmPassword,
+      },
+    );
+    return _persistSession(res);
+  }
+
   Future<void> sendOtp({
     required String target,
     required String channel,

@@ -5,7 +5,14 @@ import '../../core/theme/hlp_theme.dart';
 import 'public_auth_service.dart';
 
 class PublicAuthScreen extends StatefulWidget {
-  const PublicAuthScreen({super.key});
+  final bool openResetDirectly;
+  final String? initialMobile;
+
+  const PublicAuthScreen({
+    super.key,
+    this.openResetDirectly = false,
+    this.initialMobile,
+  });
 
   @override
   State<PublicAuthScreen> createState() => _PublicAuthScreenState();
@@ -15,10 +22,16 @@ class _PublicAuthScreenState extends State<PublicAuthScreen> {
   final _auth = PublicAuthService();
   final _loginFormKey = GlobalKey<FormState>();
   final _signupFormKey = GlobalKey<FormState>();
+  final _resetFormKey = GlobalKey<FormState>();
 
   // Login controllers
   final _loginMobileCtrl = TextEditingController();
   final _loginPasswordCtrl = TextEditingController();
+
+  // Reset / Change Password controllers
+  final _resetMobileCtrl = TextEditingController();
+  final _resetPasswordCtrl = TextEditingController();
+  final _resetConfirmCtrl = TextEditingController();
 
   // Signup controllers
   final _fullNameCtrl = TextEditingController();
@@ -31,13 +44,27 @@ class _PublicAuthScreenState extends State<PublicAuthScreen> {
   bool _submitting = false;
   bool _obscureLogin = true;
   bool _obscureSignup = true;
+  bool _obscureReset = true;
+  late bool _showResetPane = widget.openResetDirectly;
   bool _otpSent = false;
   String? _mobileOtpToken;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialMobile != null && widget.initialMobile!.isNotEmpty) {
+      _resetMobileCtrl.text = widget.initialMobile!;
+      _loginMobileCtrl.text = widget.initialMobile!;
+    }
+  }
 
   @override
   void dispose() {
     _loginMobileCtrl.dispose();
     _loginPasswordCtrl.dispose();
+    _resetMobileCtrl.dispose();
+    _resetPasswordCtrl.dispose();
+    _resetConfirmCtrl.dispose();
     _fullNameCtrl.dispose();
     _regMobileCtrl.dispose();
     _regEmailCtrl.dispose();
@@ -161,7 +188,99 @@ class _PublicAuthScreenState extends State<PublicAuthScreen> {
     );
   }
 
+  Future<void> _submitResetPassword() async {
+    if (!_resetFormKey.currentState!.validate() || _submitting) return;
+    if (_resetPasswordCtrl.text != _resetConfirmCtrl.text) {
+      _showMsg('Passwords do not match.', error: true);
+      return;
+    }
+    setState(() => _submitting = true);
+    try {
+      final user = await _auth.resetPassword(
+        mobileNumber: _resetMobileCtrl.text,
+        newPassword: _resetPasswordCtrl.text,
+        confirmPassword: _resetConfirmCtrl.text,
+      );
+      if (!mounted) return;
+      _showMsg('Password updated! Signed in to HolistoPulse.');
+      Navigator.of(context).pop(user);
+    } catch (err) {
+      if (!mounted) return;
+      _showMsg(ApiClient.formatError(err), error: true);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
   Widget _buildLoginTab() {
+    if (_showResetPane) {
+      return Form(
+        key: _resetFormKey,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Text(
+              widget.openResetDirectly ? 'Change Password' : 'Reset Password',
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'Enter your registered mobile number and set a new password (minimum 6 characters).',
+              style: TextStyle(fontSize: 13, color: HlpColors.onSurfaceVariant),
+            ),
+            const SizedBox(height: 20),
+            TextFormField(
+              controller: _resetMobileCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(labelText: 'Registered Mobile Number *'),
+              validator: (v) =>
+                  (v == null || v.trim().length < 10) ? 'Valid mobile required' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _resetPasswordCtrl,
+              obscureText: _obscureReset,
+              decoration: InputDecoration(
+                labelText: 'New Password *',
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscureReset ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                  ),
+                  onPressed: () => setState(() => _obscureReset = !_obscureReset),
+                ),
+              ),
+              validator: (v) => (v == null || v.length < 6) ? 'Minimum 6 characters' : null,
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _resetConfirmCtrl,
+              obscureText: _obscureReset,
+              decoration: const InputDecoration(labelText: 'Confirm New Password *'),
+              validator: (v) => (v == null || v.isEmpty) ? 'Confirm password' : null,
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _submitting ? null : _submitResetPassword,
+              child: _submitting
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : Text(widget.openResetDirectly ? 'Update Password' : 'Reset Password & Sign In'),
+            ),
+            if (!widget.openResetDirectly) ...[
+              const SizedBox(height: 10),
+              TextButton(
+                onPressed: () => setState(() => _showResetPane = false),
+                child: const Text('← Back to Sign In'),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Form(
       key: _loginFormKey,
       child: ListView(
@@ -199,7 +318,19 @@ class _PublicAuthScreenState extends State<PublicAuthScreen> {
             ),
             validator: (v) => (v == null || v.isEmpty) ? 'Password required' : null,
           ),
-          const SizedBox(height: 20),
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: () {
+                if (_loginMobileCtrl.text.trim().isNotEmpty) {
+                  _resetMobileCtrl.text = _loginMobileCtrl.text.trim();
+                }
+                setState(() => _showResetPane = true);
+              },
+              child: const Text('Forgot Password?'),
+            ),
+          ),
+          const SizedBox(height: 8),
           ElevatedButton(
             onPressed: _submitting ? null : _submitLogin,
             child: _submitting
