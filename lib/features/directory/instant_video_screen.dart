@@ -116,14 +116,14 @@ class _InstantVideoScreenState extends State<InstantVideoScreen> {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Container(
-                        width: 32,
-                        height: 32,
+                        width: 34,
+                        height: 34,
                         decoration: BoxDecoration(
-                          shape: BoxShape.circle,
+                          borderRadius: BorderRadius.circular(10),
                           color: sub.color.withValues(alpha: 0.12),
                         ),
                         alignment: Alignment.center,
-                        child: Icon(sub.icon, color: sub.color, size: 16),
+                        child: Icon(sub.icon, color: sub.color, size: 20),
                       ),
                       const SizedBox(height: 6),
                       Text(
