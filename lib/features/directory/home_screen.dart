@@ -7,6 +7,7 @@ import 'directory_service.dart';
 import 'emergency_screen.dart';
 import 'instant_video_screen.dart';
 import 'service_detail_screen.dart';
+import 'service_subcategories_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final ValueChanged<String> onCategorySelected;
@@ -216,7 +217,15 @@ class _HomeScreenState extends State<HomeScreen> {
                           MaterialPageRoute(builder: (_) => const EmergencyScreen()),
                         );
                       } else {
-                        widget.onCategorySelected(item.categoryKey);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ServiceSubcategoriesScreen(
+                              categoryKey: item.categoryKey,
+                              title: item.title,
+                              userLocation: widget.userLocation,
+                            ),
+                          ),
+                        );
                       }
                     },
                     child: Padding(
