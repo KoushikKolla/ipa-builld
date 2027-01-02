@@ -14,7 +14,7 @@ class InstantVideoScreen extends StatefulWidget {
 
 class _InstantVideoScreenState extends State<InstantVideoScreen> {
   static const _subcategories = [
-    _VideoSubItem('Instant Video Consultation — Doctors', '', Icons.videocam_outlined, Color(0xFF0F766E)),
+    _VideoSubItem('Instant Consult', '', Icons.videocam_outlined, Color(0xFF0F766E)),
     _VideoSubItem('General Physicians', 'General', Icons.medical_services_outlined, Color(0xFF0369A1)),
     _VideoSubItem('Cardiologists', 'Cardiolog', Icons.favorite_outline, Color(0xFFBE123C)),
     _VideoSubItem('Diabetologists', 'Diabet', Icons.bloodtype_outlined, Color(0xFF1D4ED8)),
@@ -76,47 +76,66 @@ class _InstantVideoScreenState extends State<InstantVideoScreen> {
   }
 
   Widget _buildSubcategories() {
+    final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+    final boxHeight = textScale > 1.0 ? 96.0 * textScale : 96.0;
+
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       children: [
         const Text(
           'Select a Doctor specialty for Instant Video Call by HolistoPulse',
           style: TextStyle(fontSize: 13, color: HlpColors.onSurfaceVariant),
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 12),
         GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: _subcategories.length,
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.45,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            mainAxisExtent: boxHeight,
           ),
           itemBuilder: (context, idx) {
             final sub = _subcategories[idx];
-            return Card(
+            return Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: Color(0xFFCBD5E1), width: 1),
+              ),
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(12),
                 onTap: () => _loadDoctors(sub),
                 child: Padding(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(8),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      CircleAvatar(
-                        radius: 20,
-                        backgroundColor: sub.color.withValues(alpha: 0.12),
-                        child: Icon(sub.icon, color: sub.color, size: 22),
+                      Container(
+                        width: 32,
+                        height: 32,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: sub.color.withValues(alpha: 0.12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(sub.icon, color: sub.color, size: 16),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
                         sub.title,
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
+                        style: const TextStyle(
+                          fontSize: 12,
+                          height: 1.15,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                     ],
                   ),
