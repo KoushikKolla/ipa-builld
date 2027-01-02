@@ -247,13 +247,19 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
             color: const Color(0xFF00426B),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(22),
-                  child: Image.asset(
-                    'assets/images/holistopulse_logo.png',
-                    width: 44,
-                    height: 44,
-                    fit: BoxFit.cover,
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFBAE6FD), width: 1.5),
+                  ),
+                  child: ClipOval(
+                    child: Image.asset(
+                      'assets/images/holistopulse_logo.png',
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -489,13 +495,19 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
           titleSpacing: 4,
           title: Row(
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: Image.asset(
-                  'assets/images/holistopulse_logo.png',
-                  width: 30,
-                  height: 30,
-                  fit: BoxFit.cover,
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  border: Border.all(color: const Color(0xFFCBD5E1), width: 1),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/holistopulse_logo.png',
+                    fit: BoxFit.cover,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
