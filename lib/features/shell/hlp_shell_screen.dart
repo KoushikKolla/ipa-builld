@@ -68,62 +68,104 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
           backgroundColor: HlpColors.error,
         ),
       );
+      _showLocationSheet();
     } finally {
       if (mounted) setState(() => _detectingLocation = false);
     }
   }
 
   void _showLocationSheet() {
+    final manualCtrl = TextEditingController(text: _userLocation?.city ?? '');
     showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Select Location',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.of(ctx).pop();
-                    _detectLocation();
-                  },
-                  icon: const Icon(Icons.my_location, size: 18),
-                  label: const Text('Detect My GPS Location'),
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Select Location',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 ),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _quickCities.entries.map((e) {
-                  final isAll = e.key == 'All Locations';
-                  return ActionChip(
-                    label: Text(e.key),
+                const SizedBox(height: 10),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
                     onPressed: () {
-                      setState(() {
-                        _userLocation = isAll
-                            ? null
-                            : DetectedLocation(
-                                latitude: e.value[0],
-                                longitude: e.value[1],
-                                city: e.key,
-                                displayLabel: e.key,
-                              );
-                      });
                       Navigator.of(ctx).pop();
+                      _detectLocation();
                     },
-                  );
-                }).toList(),
-              ),
-            ],
+                    icon: const Icon(Icons.my_location, size: 18),
+                    label: const Text('Detect My GPS Location'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: manualCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: const InputDecoration(
+                          hintText: 'Enter city manually (e.g. Bengaluru)',
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      height: 44,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          final city = manualCtrl.text.trim();
+                          setState(() {
+                            _userLocation = city.isEmpty
+                                ? null
+                                : DetectedLocation(
+                                    latitude: 17.3850,
+                                    longitude: 78.4867,
+                                    city: city,
+                                    displayLabel: city,
+                                  );
+                          });
+                          Navigator.of(ctx).pop();
+                        },
+                        child: const Text('Apply'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _quickCities.entries.map((e) {
+                    final isAll = e.key == 'All Locations';
+                    return ActionChip(
+                      label: Text(e.key),
+                      onPressed: () {
+                        setState(() {
+                          _userLocation = isAll
+                              ? null
+                              : DetectedLocation(
+                                  latitude: e.value[0],
+                                  longitude: e.value[1],
+                                  city: e.key,
+                                  displayLabel: e.key,
+                                );
+                        });
+                        Navigator.of(ctx).pop();
+                      },
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -151,14 +193,24 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Exit HolistoPulse?'),
         content: const Text('Do you want to close the HolistoPulse app?'),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Stay'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Exit'),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Stay'),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => Navigator.of(ctx).pop(true),
+                  child: const Text('Exit'),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -177,7 +229,7 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
 
   Widget _buildDrawer(String? userName) {
     final locSubtitle = _userLocation != null
-        ? '${_userLocation!.displayLabel} · Detect GPS'
+        ? '${_userLocation!.city.isNotEmpty ? _userLocation!.city : _userLocation!.displayLabel} · Detect GPS'
         : 'All Locations · Detect GPS';
 
     return Drawer(
@@ -400,7 +452,7 @@ class _HlpShellScreenState extends State<HlpShellScreen> {
         : null;
 
     final locChipLabel = _userLocation != null
-        ? _userLocation!.displayLabel
+        ? (_userLocation!.city.isNotEmpty ? _userLocation!.city : _userLocation!.displayLabel)
         : 'Detect Location';
 
     return PopScope(

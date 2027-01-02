@@ -270,10 +270,14 @@ class _PublicAuthScreenState extends State<PublicAuthScreen> {
                   : Text(widget.openResetDirectly ? 'Update Password' : 'Reset Password & Sign In'),
             ),
             if (!widget.openResetDirectly) ...[
-              const SizedBox(height: 10),
-              TextButton(
-                onPressed: () => setState(() => _showResetPane = false),
-                child: const Text('← Back to Sign In'),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () => setState(() => _showResetPane = false),
+                  icon: const Icon(Icons.arrow_back, size: 18),
+                  label: const Text('Back to Sign In'),
+                ),
               ),
             ],
           ],
